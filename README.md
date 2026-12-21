@@ -43,7 +43,7 @@ Query → LegalGuardrail (LLM binary classifier)
 | **Retrieval** | ChromaDB, FlashRank (ms-marco-MultiBERT-L-12), OpenAI Embeddings |
 | **UI** | Streamlit |
 | **API** | FastAPI, Uvicorn |
-| **Evaluation** | Ragas, DeepEval, Guardrails AI |
+| **Evaluation** | Ragas, DeepEval, custom layered guardrails, red-team suite |
 | **CI/CD** | GitHub Actions, Docker, GHCR |
 
 ---

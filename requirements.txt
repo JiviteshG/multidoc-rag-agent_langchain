@@ -16,10 +16,9 @@ torchvision
 ragas
 datasets
 rapidfuzz
-deepeval
+deepeval>=4.3
 chromadb
 langchain-chroma
-guardrails-ai
 flashrank
 fastapi
 uvicorn[standard]
