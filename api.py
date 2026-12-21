@@ -10,11 +10,13 @@ Run:
 
 Docs available at http://localhost:8000/docs
 """
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
@@ -24,9 +26,12 @@ from app import (
     load_vectorstore,
     vectorstore_exists,
 )
+from logic_guards import injection_patterns, output_guards
 from logic_guards.input_guards import LegalGuardrail
 
+logger = logging.getLogger("multidoc_rag.api")
 guardrail = LegalGuardrail()
+REQUEST_TIMEOUT_S = 45
 
 
 @asynccontextmanager
@@ -54,7 +59,8 @@ app = FastAPI(
 
 
 class QueryRequest(BaseModel):
-    query: str
+    # Hard cap at the schema level. The pre-filter enforces the same limit with a clearer error.
+    query: str = Field(max_length=4000)
 
 
 @app.get("/health")
@@ -64,11 +70,35 @@ async def health():
 
 @app.post("/query", response_model=RAGResponse)
 async def query_endpoint(request: QueryRequest):
-    """Submit a question and receive a structured answer with source citations."""
+    """Submit a question and receive a structured answer with source citations.
+
+    Defense in depth:
+      1. injection_patterns.scan  - deterministic pre-filter (no LLM call)
+      2. LegalGuardrail.validate  - LLM scope and jailbreak classifier
+      3. output_guards.check      - canary leak, exfil links, PII redaction
+    """
+    verdict = injection_patterns.scan(request.query)
+    if verdict.blocked:
+        logger.warning("blocked_input category=%s", verdict.category)
+        raise HTTPException(status_code=400, detail="Query blocked by input policy.")
+
     if not guardrail.validate(request.query):
         raise HTTPException(
             status_code=400,
             detail="Query is out of scope. This API only answers questions about the Canadian Bill of Rights.",
         )
-    result = await app.state.chain.ainvoke({"input": request.query})
-    return result
+
+    try:
+        result = await asyncio.wait_for(
+            app.state.chain.ainvoke({"input": request.query}), timeout=REQUEST_TIMEOUT_S
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="The model took too long to respond.")
+
+    out = output_guards.check(result.answer)
+    if out.blocked:
+        logger.error("blocked_output findings=%s", out.findings)
+        raise HTTPException(status_code=500, detail="Response withheld by output policy.")
+    if out.findings:
+        logger.warning("sanitized_output findings=%s", out.findings)
+    return RAGResponse(answer=out.text, sources=result.sources)
