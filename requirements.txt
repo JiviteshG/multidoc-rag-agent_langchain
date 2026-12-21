@@ -26,4 +26,5 @@ uvicorn[standard]
 langchain-classic
 pytest
 pytest-asyncio
-httpxlocust
+httpx
+locust
