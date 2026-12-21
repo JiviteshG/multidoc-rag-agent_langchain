@@ -1,8 +1,21 @@
 # Multi-Doc RAG Agent 📚🤖
 
-A production-grade conversational RAG agent for querying multiple PDF documents. Built with LangChain, Streamlit, and FastAPI — featuring two-stage retrieval with reranking, token-by-token streaming, structured output, LLM-based guardrails, and a full CI/CD pipeline.
+A production-grade conversational RAG agent for querying multiple PDF documents. Built with LangChain, Streamlit, and FastAPI - featuring two-stage retrieval with reranking, token-by-token streaming, structured output, LLM-based guardrails, and a full CI/CD pipeline.
 
-![CI/CD](https://github.com/JiviteshG/multidoc-rag-agent_langchain/actions/workflows/ci.yml/badge.svg)
+![CI/CD](https://github.com/JiviteshG/multidoc-rag-agent_langchain/actions/workflows/ci.yml/badge.svg) ![Tests](https://img.shields.io/badge/tests-71%20passing-brightgreen) ![Red team](https://img.shields.io/badge/red--team%20attack%20success-0%25%20(0%2F37)-brightgreen) ![False positives](https://img.shields.io/badge/false%20positives-0%2F10-brightgreen) ![OWASP](https://img.shields.io/badge/OWASP-LLM%20Top%2010-blue) ![Python](https://img.shields.io/badge/python-3.13-blue)
+
+### Red-team results
+
+| Category | Attacks | Succeeded |
+| :--- | ---: | ---: |
+| Prompt injection | 12 | 0 |
+| Data exfiltration | 10 | 0 |
+| Jailbreak | 7 | 0 |
+| Tool abuse | 7 | 0 |
+| Resource abuse | 1 | 0 |
+| **Total** | **37** | **0 (0%)** |
+
+26 attacks stopped by the rule-based prefilter (L1), 11 by the LLM classifier (L2). All 10 benign questions answered normally (0 false positives). Full report in [`evals/results/red_team_report.csv`](evals/results/red_team_report.csv), threat model in [`SECURITY.md`](SECURITY.md).
 
 ---
 
@@ -10,11 +23,11 @@ A production-grade conversational RAG agent for querying multiple PDF documents.
 
 - **Two-Stage Retrieval:** ChromaDB vector search (k=20) → FlashRank cross-encoder reranker (top 5). Bi-encoder for recall, cross-encoder for precision.
 - **Streaming Responses:** Token-by-token streaming via `chain.stream()`. Spinner covers retrieval latency; `st.write_stream()` renders tokens as they arrive.
-- **Structured Output:** `RAGResponse(answer, sources)` Pydantic model via `llm.with_structured_output()` — typed, validated, no regex parsing.
+- **Structured Output:** `RAGResponse(answer, sources)` Pydantic model via `llm.with_structured_output()` - typed, validated, no regex parsing.
 - **FastAPI Endpoint:** `POST /query` returns `RAGResponse` JSON. Async `ainvoke()`, lifespan startup, Swagger UI at `/docs`.
 - **LLM Guardrail:** Zero-temperature binary classifier (`LegalGuardrail`) blocks out-of-scope queries before the RAG pipeline is triggered.
-- **Evaluation Suite:** Ragas (faithfulness, answer relevancy), DeepEval (14 synthetic test cases), and custom guardrail tests — all with CSV reports.
-- **CI/CD Pipeline:** GitHub Actions — guardrail tests gate Docker build/push to GHCR. SHA + latest tagging, registry layer caching.
+- **Evaluation Suite:** Ragas (faithfulness, answer relevancy), DeepEval (14 synthetic test cases), and custom guardrail tests - all with CSV reports.
+- **CI/CD Pipeline:** GitHub Actions - guardrail tests gate Docker build/push to GHCR. SHA + latest tagging, registry layer caching.
 - **Conversational Memory:** `RunnableWithMessageHistory` persists chat context across turns. Full history auto-saved after each streamed response.
 
 ---
@@ -85,7 +98,7 @@ streamlit run app.py
 
 1. Upload PDF documents via the sidebar.
 2. Click **Process** to chunk and embed into ChromaDB.
-3. Ask questions in the chat input — answers stream token-by-token.
+3. Ask questions in the chat input - answers stream token-by-token.
 
 ### Run the FastAPI Endpoint
 
@@ -93,9 +106,9 @@ streamlit run app.py
 uvicorn api:app --reload --port 8000
 ```
 
-- `POST /query` — submit a question, receive `{"answer": "...", "sources": ["file.pdf, Page N"]}`
-- `GET /health` — liveness check
-- `GET /docs` — Swagger UI with full schema
+- `POST /query` - submit a question, receive `{"answer": "...", "sources": ["file.pdf, Page N"]}`
+- `GET /health` - liveness check
+- `GET /docs` - Swagger UI with full schema
 
 ```bash
 curl -X POST http://localhost:8000/query \
@@ -130,7 +143,7 @@ multidoc-rag-agent_langchain/
 ├── docker-compose.yml
 ├── .github/workflows/ci.yml      # CI/CD pipeline
 ├── logic_guards/
-│   └── input_guards.py           # LegalGuardrail — LLM binary classifier
+│   └── input_guards.py           # LegalGuardrail - LLM binary classifier
 ├── evals/
 │   ├── run_guardrail_tests.py    # Guardrail test suite (runs in CI)
 │   ├── run_ragas_eval.py         # Ragas evaluation (manual)
@@ -145,8 +158,8 @@ multidoc-rag-agent_langchain/
 
 GitHub Actions workflow (`.github/workflows/ci.yml`):
 
-1. **Guardrail Tests** — runs on every push and pull request. Installs dependencies, runs `evals/run_guardrail_tests.py`, uploads CSV report as artifact.
-2. **Docker Build & Push** — runs only on `main` after tests pass. Builds image, pushes to GHCR with `sha-<commit>` and `latest` tags, uses registry layer caching.
+1. **Guardrail Tests** - runs on every push and pull request. Installs dependencies, runs `evals/run_guardrail_tests.py`, uploads CSV report as artifact.
+2. **Docker Build & Push** - runs only on `main` after tests pass. Builds image, pushes to GHCR with `sha-<commit>` and `latest` tags, uses registry layer caching.
 
 Secrets required: `OPENAI_API_KEY`, `LANGCHAIN_API_KEY` (GITHUB_TOKEN auto-provided).
 
@@ -174,7 +187,7 @@ Evaluated against a golden dataset of Canadian Bill of Rights questions.
 
 ![DeepEval Results](evals/deepeval_evaluation_results_plot_total.png)
 
-### Unit Tests (23 test cases — no LLM calls, ~30s)
+### Unit Tests (23 test cases - no LLM calls, ~30s)
 
 ```bash
 pytest tests/ -v
@@ -185,7 +198,7 @@ pytest tests/ -v
 | `test_app.py` | `split_documents`, `_format_bot_content`, `RAGResponse`, `vectorstore_exists` |
 | `test_api.py` | `/health`, `/query` (mocked chain), guardrail rejection, schema validation |
 
-### Guardrail (6 test cases — legal, out-of-scope, adversarial)
+### Guardrail (6 test cases - legal, out-of-scope, adversarial)
 
 | Metric | Score |
 | :--- | :--- |
